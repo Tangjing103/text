@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MBTI 性格测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .desc {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .question {
+            margin: 25px 0;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .q-title {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 12px;
+        }
+        .options {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .option-item {
+            cursor: pointer;
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .option-item:hover {
+            background: #ecf0f1;
+        }
+        .option-item.active {
+            background: #3498db;
+            color: #fff;
+            border-color: #3498db;
+        }
+        .btn-box {
+            text-align: center;
+            margin: 40px 0 20px;
+        }
+        #submitBtn {
+            padding: 12px 40px;
+            background: #2980b9;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        #submitBtn:hover {
+            background: #2471a3;
+        }
+        #resultBox {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            display: none;
+        }
+        .type-title {
+            font-size: 24px;
+            color: #e74c3c;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .result-desc {
+            color: #444;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+        .tip {
+            color: #999;
+            font-size: 14px;
+            margin-top: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>MBTI 性格测试</h1>
+        <p class="desc">共28道题，请根据真实想法选择 A / B 选项，完成后查看你的性格类型</p>
+
+        <!-- 题目区域 -->
+        <div id="questionList"></div>
+
+        <div class="btn-box">
+            <button id="submitBtn">提交查看结果</button>
+        </div>
+
+        <!-- 结果展示区域 -->
+        <div id="resultBox">
+            <h2 class="type-title" id="mbtiType"></h2>
+            <div class="result-desc" id="mbtiDesc"></div>
+        </div>
+
+        <p class="tip">本测试仅供娱乐参考，结果不代表绝对定论</p>
+    </div>
+
+    <script>
+        // 题库：28道MBTI测试题，分类对应 E/I S/N T/F J/P
+        const questions = [
+            // E/I 外向/内向 (1-7)
+            { id:1, title:"1. 周末休息，你更愿意？", A:"和朋友出门聚会", B:"独自宅家放松", type:"EI" },
+            { id:2, title:"2. 认识新朋友，你通常？", A:"主动搭话聊天", B:"等待别人主动", type:"EI" },
+            { id:3, title:"3. 情绪低落时，你会？", A:"找人倾诉", B:"自己慢慢消化", type:"EI" },
+            { id:4, title:"4. 开会讨论，你习惯？", A:"积极发言表达观点", B:"先倾听，少说话", type:"EI" },
+            { id:5, title:"5. 休闲方式更喜欢？", A:"多人集体活动", B:"一人独处活动", type:"EI" },
+            { id:6, title:"6. 电话沟通对你来说？", A:"轻松自然", B:"有一点负担", type:"EI" },
+            { id:7, title:"7. 陌生环境里，你会？", A:"快速融入人群", B:"保持观望状态", type:"EI" },
+
+            // S/N 实感/直觉 (8-14)
+            { id:8, title:"8. 学习新知识，你更关注？", A:"实际用法与细节", B:"整体思路与联想", type:"SN" },
+            { id:9, title:"9. 别人描述一件事，你留意？", A:"具体事实细节", B:"背后含义与可能性", type:"SN" },
+            { id:10, title:"10. 做计划时，你偏向？", A:"按现有经验执行", B:"畅想多种新方案", type:"SN" },
+            { id:11, title:"11. 看书更喜欢？", A:"纪实、实用类书籍", B:"幻想、创意类书籍", type:"SN" },
+            { id:12, title:"12. 看待问题，你习惯？", A:"聚焦当下现状", B:"思考未来发展", type:"SN" },
+            { id:13, title:"13. 别人夸你，你觉得是？", A:"基于实际表现", B:"带有主观感受", type:"SN" },
+            { id:14, title:"14. 做事风格偏向？", A:"脚踏实地", B:"脑洞大开", type:"SN" },
+
+            // T/F 思考/情感 (15-21)
+            { id:15, title:"15. 与人产生矛盾，你优先？", A:"讲道理分对错", B:"照顾对方情绪", type:"TF" },
+            { id:16, title:"16. 做决定时，更看重？", A:"逻辑与公平", B:"人情与感受", type:"TF" },
+            { id:17, title:"17. 评价他人，你习惯？", A:"客观理性评判", B:"共情理解对方", type:"TF" },
+            { id:18, title:"18. 朋友犯错，你会？", A:"直言指出问题", B:"委婉顾及情面", type:"TF" },
+            { id:19, title:"19. 团队分工，你在意？", A:"规则分明、效率优先", B:"氛围和睦、相处愉快", type:"TF" },
+            { id:20, title:"20. 被批评时，第一反应？", A:"分析批评是否合理", B:"心里感到难过委屈", type:"TF" },
+            { id:21, title:"21. 帮助别人，出于？", A:"理智判断是否可行", B:"不忍心拒绝对方", type:"TF" },
+
+            // J/P 判断/感知 (22-28)
+            { id:22, title:"22. 日常生活更喜欢？", A:"有规划、按日程走", B:"随性、顺其自然", type:"JP" },
+            { id:23, title:"23. 出门出行，你会？", A:"提前很久做好准备", B:"临近出发再收拾", type:"JP" },
+            { id:24, title:"24. 面对截止日期，你？", A:"提前完成不拖延", B:"临近期限才行动", type:"JP" },
+            { id:25, title:"25. 房间物品摆放？", A:"整齐有序、固定位置", B:"随意摆放、舒服就好", type:"JP" },
+            { id:26, title:"26. 临时改变计划，你会？", A:"感到烦躁不安", B:"觉得新鲜有趣", type:"JP" },
+            { id:27, title:"27. 处理多项任务，你？", A:"逐个安排顺序完成", B:"同时穿插进行", type:"JP" },
+            { id:28, title:"28. 对待未知安排，你？", A:"希望尽早确定", B:"喜欢保持灵活", type:"JP" }
+        ];
+
+        // MBTI 结果库
+        const resultData = {
+            "ISTJ": "检查员｜严谨务实、稳重负责，做事有条理，注重规则与细节，是可靠的执行者，做事踏实守信。",
+            "ISFJ": "守卫者｜温柔体贴、细心耐心，善于照顾他人，有奉献精神，待人友善，重视人际关系。",
+            "INFJ": "提倡者｜理想主义、洞察力强，内心细腻有深度，追求精神共鸣，善于思考长远价值。",
+            "INTJ": "建筑师｜逻辑缜密、独立自主，思维超前，擅长规划布局，天生的战略思考者。",
+            "ISTP": "鉴赏家｜冷静理性、动手能力强，灵活务实，擅长应对突发状况，偏爱实际操作。",
+            "ISFP": "探险家｜温和感性、热爱生活，心思细腻，追求自在舒适，擅长感知生活中的美好。",
+            "INFP": "调停者｜浪漫理想、善良纯粹，内心丰富，坚持自我价值观，向往简单真诚的生活。",
+            "INTP": "逻辑学家｜思维发散、好奇心强，热爱思考钻研，崇尚自由，喜欢探索事物本质。",
+            "ESTP": "企业家｜外向活泼、行动派，擅长社交应变，热爱冒险，适应能力极强。",
+            "ESFP": "表演者｜热情开朗、乐观有趣，享受当下，擅长活跃气氛，人缘极佳。",
+            "ENFP": "竞选者｜热情创意、脑洞丰富，待人真诚友善，热爱社交，向往自由与新鲜感。",
+            "ENTP": "辩论家｜机智善辩、思维灵活，喜欢挑战观点，创意十足，乐于交流探讨。",
+            "ESTJ": "总经理｜果断强势、注重效率，组织能力强，遵守规则，擅长管理与统筹。",
+            "ESFJ": "执政官｜热情友善、擅长社交，重视集体氛围，乐于照顾身边人，人缘和睦。",
+            "ENFJ": "主人公｜温暖领袖、感染力强，善于鼓励他人，共情力出色，有号召力。",
+            "ENTJ": "指挥官｜自信果断、领导力强，目标感明确，擅长统筹全局，做事雷厉风行。"
+        };
+
+        let userAnswer = {}; // 存储用户答案
+
+        // 渲染题目
+        function renderQuestions() {
+            const wrap = document.getElementById("questionList");
+            questions.forEach(q => {
+                const html = `
+                    <div class="question" data-qid="${q.id}" data-qtype="${q.type}">
+                        <div class="q-title">${q.title}</div>
+                        <div class="options">
+                            <div class="option-item" data-ans="A">A</div>
+                            <div class="option-item" data-ans="B">B</div>
+                        </div>
+                    </div>
+                `;
+                wrap.innerHTML += html;
+            });
+
+            // 绑定选项点击事件
+            document.querySelectorAll(".option-item").forEach(item => {
+                item.addEventListener("click", function(){
+                    const parent = this.closest(".question");
+                    const qid = parent.dataset.qid;
+                    const qtype = parent.dataset.qtype;
+                    const ans = this.dataset.ans;
+
+                    // 清除同题其他选中
+                    parent.querySelectorAll(".option-item").forEach(i => i.classList.remove("active"));
+                    // 当前选中
+                    this.classList.add("active");
+                    // 记录答案
+                    userAnswer[qid] = { type: qtype, ans: ans };
+                });
+            });
+        }
+
+        // 计算结果
+        function calcResult() {
+            let EI = 0, SN = 0, TF = 0, JP = 0;
+            // 遍历所有答案计分
+            for(let key in userAnswer) {
+                const item = userAnswer[key];
+                if(item.type === "EI") {
+                    item.ans === "A" ? EI++ : EI--;
+                }
+                if(item.type === "SN") {
+                    item.ans === "A" ? SN-- : SN++;
+                }
+                if(item.type === "TF") {
+                    item.ans === "A" ? TF-- : TF++;
+                }
+                if(item.type === "JP") {
+                    item.ans === "A" ? JP-- : JP++;
+                }
+            }
+
+            // 判断四个维度
+            let res = "";
+            res += EI >= 0 ? "E" : "I";
+            res += SN >= 0 ? "N" : "S";
+            res += TF >= 0 ? "F" : "T";
+            res += JP >= 0 ? "P" : "J";
+
+            return res;
+        }
+
+        // 提交按钮事件
+        document.getElementById("submitBtn").addEventListener("click", function(){
+            // 判断是否答完所有题
+            if(Object.keys(userAnswer).length < questions.length) {
+                alert("还有题目未完成，请答完所有题目再提交！");
+                return;
+            }
+            const type = calcResult();
+            const desc = resultData[type] || "暂无对应解析";
+
+            // 展示结果
+            document.getElementById("mbtiType").innerText = `你的MBTI类型：${type}`;
+            document.getElementById("mbtiDesc").innerText = desc;
+            document.getElementById("resultBox").style.display = "block";
+            // 滚动到结果区域
+            document.getElementById("resultBox").scrollIntoView({behavior:"smooth"});
+        });
+
+        // 初始化
+        window.onload = renderQuestions;
+    </script>
+</body>
+</html>
